@@ -114,11 +114,12 @@
         
         <div style="background:#0f172a; color:#4ade80; padding:15px; border-radius:12px; font-family:monospace; font-size:11px; margin-bottom:15px;">
             > SMS_ALERT: READY<br>
-            > AREA_SYNC: ENABLED
+            > AREA_SYNC: ENABLED<br>
+            > PUBLIC_ACCESS: TRUE
         </div>
 
         <button class="btn btn-pink" onclick="submitToFirebase()">DEPLOY SYSTEM</button>
-        <button class="btn btn-back" onclick="transitionTo(1)">BACK TO RADAR</button>
+        <button class="btn btn-back" onclick="transitionTo(1)">CANCEL</button>
     </div>
 
 </div>
@@ -151,12 +152,13 @@
         setTimeout(() => next.classList.add('active'), 50);
     }
 
+    // Auto format phone number
     document.getElementById('phone').addEventListener('input', function (e) {
         let x = e.target.value.replace(/\D/g, '').match(/(\d{0,3})(\d{0,3})(\d{0,4})/);
         e.target.value = !x[2] ? x[1] : x[1] + ' ' + x[2] + (x[3] ? ' ' + x[3] : '');
     });
 
-    // Sync sa Area 1 Status galing sa ESP32
+    // --- REALTIME SYNC (MAIN AREA) ---
     db.ref('Area1_Status').on('value', s => {
         document.getElementById('level-num').innerText = s.val() || "0ft";
     });
@@ -165,11 +167,15 @@
         document.getElementById('known-count').innerText = s.exists() ? Object.keys(s.val()).length : 0;
     });
 
+    // --- DIRECT SUBMIT (NO PIN NEEDED) ---
     function submitToFirebase() {
         const name = document.getElementById('userName').value;
         const phone = document.getElementById('phone').value;
         
-        if(!name || !phone) { alert("Please fill up Name and Phone"); return; }
+        if(!name || !phone) { 
+            alert("Kulang ang details mo!"); 
+            return; 
+        }
 
         const phoneRaw = phone.replace(/\s/g, '');
         db.ref('Registered_Numbers').push({
@@ -179,8 +185,10 @@
             number: "+63" + phoneRaw,
             timestamp: Date.now()
         }).then(() => {
-            alert("SYSTEM DEPLOYED SUCCESSFULLY!");
+            alert("REGISTERED SUCCESSFULLY!");
             location.reload();
+        }).catch(err => {
+            alert("Error: " + err.message);
         });
     }
 </script>
